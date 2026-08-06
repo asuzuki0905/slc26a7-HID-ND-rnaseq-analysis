@@ -38,6 +38,11 @@ if (is.na(count_file)) {
 q_cutoff <- 0.05
 logfc_cutoff <- 1
 genes_for_reviewer <- c("Tshr", "Cftr", "Clcn5", "Ano1")
+thyroid_iodide_genes_12 <- c(
+  "Duox2", "Duoxa2", "Iyd", "Slc26a4",
+  "Slc26a7", "Slc5a5", "Tg", "Tpo",
+  genes_for_reviewer
+)
 
 geno_cols <- c(
   "WT" = "#4D4D4D",
@@ -120,22 +125,19 @@ plot_volcano <- function(res, out_prefix, title_text) {
   df$Significance <- "NS"
   df$Significance[df$QValue < q_cutoff & df$logFC >= logfc_cutoff] <- "Up"
   df$Significance[df$QValue < q_cutoff & df$logFC <= -logfc_cutoff] <- "Down"
-  df$is_reviewer_gene <- df$gene_display %in% genes_for_reviewer
+  df$is_target_gene <- df$gene_display %in% thyroid_iodide_genes_12
 
-  label_df <- df[df$is_reviewer_gene | df$Significance %in% c("Up", "Down"), , drop = FALSE]
-  label_df <- label_df[order(label_df$QValue, -abs(label_df$logFC)), , drop = FALSE]
-  label_df <- head(label_df, 20)
+  n_sig <- sum(df$QValue < q_cutoff & abs(df$logFC) >= logfc_cutoff, na.rm = TRUE)
 
   p <- ggplot(df, aes(x = logFC, y = minusLog10Q)) +
     geom_point(data = df[df$Significance == "NS", ], color = "grey75", size = 1.4, alpha = 0.65) +
     geom_point(data = df[df$Significance == "Down", ], color = "#3C78D8", size = 1.7, alpha = 0.9) +
     geom_point(data = df[df$Significance == "Up", ], color = "#D6604D", size = 1.7, alpha = 0.9) +
-    geom_point(data = df[df$is_reviewer_gene, ], shape = 21, fill = "gold", color = "black", size = 3.3, stroke = 0.7) +
     geom_vline(xintercept = c(-logfc_cutoff, logfc_cutoff), linetype = "dashed", color = "grey40") +
     geom_hline(yintercept = -log10(q_cutoff), linetype = "dashed", color = "grey40") +
-    geom_text_repel(data = label_df, aes(label = gene_display), size = 3.4, max.overlaps = 60) +
     labs(
       title = title_text,
+      subtitle = paste0("Significant interaction genes: ", n_sig, " (q < 0.05 and |log2FC| >= 1)"),
       x = "log2 fold change",
       y = expression(-log[10]("q-value"))
     ) +
@@ -230,6 +232,56 @@ summary_df <- do.call(rbind, lapply(names(all_results), function(nm) {
   )
 }))
 write.csv(summary_df, file.path(outdir, "tables", "formal_interaction_and_within_genotype_summary.csv"), row.names = FALSE)
+
+interaction_contrast_labels <- c(
+  "Interaction_Slc26a7KO_vs_WT_HID_response" = "Slc26a7KO vs WT HID response",
+  "Interaction_Slc5a5KO_vs_WT_HID_response" = "Slc5a5KO vs WT HID response",
+  "Interaction_Slc26a7KO_vs_Slc5a5KO_HID_response" = "Slc26a7KO vs Slc5a5KO HID response"
+)
+
+make_combined_interaction_volcano <- function(all_results, summary_df) {
+  interaction_names <- names(interaction_contrast_labels)
+  plot_df <- do.call(rbind, lapply(interaction_names, function(nm) {
+    df <- all_results[[nm]]
+    df$minusLog10Q <- -log10(pmax(df$QValue, 1e-300))
+    df$gene_display <- normalize_mouse_gene_case(df$gene)
+    df$Significance <- "NS"
+    df$Significance[df$QValue < q_cutoff & df$logFC >= logfc_cutoff] <- "Up"
+    df$Significance[df$QValue < q_cutoff & df$logFC <= -logfc_cutoff] <- "Down"
+    n_sig <- summary_df$q_lt_0.05_abslogFC_gt_1[match(nm, summary_df$contrast)]
+    df$facet_label <- paste0(interaction_contrast_labels[[nm]], "\n", n_sig, " significant interaction genes")
+    df
+  }))
+  plot_df$facet_label <- factor(
+    plot_df$facet_label,
+    levels = unique(plot_df$facet_label)
+  )
+
+  p <- ggplot(plot_df, aes(x = logFC, y = minusLog10Q)) +
+    geom_point(data = plot_df[plot_df$Significance == "NS", ], color = "grey75", size = 1.2, alpha = 0.65) +
+    geom_point(data = plot_df[plot_df$Significance == "Down", ], color = "#3C78D8", size = 1.5, alpha = 0.9) +
+    geom_point(data = plot_df[plot_df$Significance == "Up", ], color = "#D6604D", size = 1.5, alpha = 0.9) +
+    geom_vline(xintercept = c(-logfc_cutoff, logfc_cutoff), linetype = "dashed", color = "grey40") +
+    geom_hline(yintercept = -log10(q_cutoff), linetype = "dashed", color = "grey40") +
+    facet_wrap(~ facet_label, ncol = 2, scales = "free") +
+    labs(
+      title = "Supplementary Figure S8: genotype-by-diet interaction volcano plots",
+      x = "Interaction log2 fold change",
+      y = expression(-log[10]("q-value"))
+    ) +
+    theme_bw(base_size = 13) +
+    theme(
+      plot.title = element_text(face = "bold", hjust = 0.5),
+      strip.text = element_text(face = "bold", size = 11),
+      panel.grid = element_blank(),
+      axis.text = element_text(color = "black")
+    )
+
+  ggsave(file.path(outdir, "figures", "Supplementary_Figure_S8_revised_interaction_volcano_no_gene_labels.png"), p, width = 12, height = 9.5, dpi = 320)
+  ggsave(file.path(outdir, "figures", "Supplementary_Figure_S8_revised_interaction_volcano_no_gene_labels.pdf"), p, width = 12, height = 9.5)
+}
+
+make_combined_interaction_volcano(all_results, summary_df)
 
 # Reviewer-requested gene expression and statistics
 genes_found <- intersect(genes_for_reviewer, rownames(norm_cpm))
@@ -409,22 +461,24 @@ fgsea_combined <- do.call(rbind, fgsea_all)
 write.csv(fgsea_combined, file.path(outdir, "pathway_interaction_fgsea", "interaction_coefficient_fgsea_all_results.csv"), row.names = FALSE)
 write.table(fgsea_combined, file.path(outdir, "pathway_interaction_fgsea", "interaction_coefficient_fgsea_all_results.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
 
-top_pathway_df <- do.call(rbind, lapply(split(fgsea_combined, fgsea_combined$contrast), function(df) {
+fgsea_go_mf <- fgsea_combined[fgsea_combined$gene_set_collection == "GO_MF", ]
+top_pathway_df <- do.call(rbind, lapply(split(fgsea_go_mf, fgsea_go_mf$contrast), function(df) {
   df <- df[!is.na(df$padj), ]
   head(df[order(df$padj, -abs(df$NES)), ], 10)
 }))
-top_pathway_df$pathway_short <- gsub("^GOBP_|^GOMF_|^REACTOME_", "", top_pathway_df$pathway)
+top_pathway_df$pathway_short <- gsub("^GOMF_", "", top_pathway_df$pathway)
 top_pathway_df$pathway_short <- gsub("_", " ", top_pathway_df$pathway_short)
 top_pathway_df$pathway_short <- substr(top_pathway_df$pathway_short, 1, 70)
-write.csv(top_pathway_df, file.path(outdir, "pathway_interaction_fgsea", "top10_pathways_by_interaction_contrast.csv"), row.names = FALSE)
+top_pathway_df$contrast_label <- interaction_contrast_labels[top_pathway_df$contrast]
+write.csv(top_pathway_df, file.path(outdir, "pathway_interaction_fgsea", "top10_GO_MF_pathways_by_interaction_contrast.csv"), row.names = FALSE)
 
 p_pathway <- ggplot(top_pathway_df, aes(x = NES, y = reorder(pathway_short, NES), color = -log10(pmax(padj, 1e-300)), size = size)) +
   geom_vline(xintercept = 0, linetype = "dashed", color = "grey55") +
   geom_point(alpha = 0.9) +
-  facet_wrap(~ contrast, scales = "free_y", ncol = 1) +
+  facet_wrap(~ contrast_label, scales = "free_y", ncol = 1) +
   scale_color_gradient(low = "grey55", high = "#B2182B", name = "-log10(FDR)") +
   labs(
-    title = "Pathway analysis based on genotype x diet interaction coefficients",
+    title = "GO:MF pathway analysis based on interaction coefficients",
     x = "Normalized enrichment score",
     y = NULL,
     size = "Gene set size"
