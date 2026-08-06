@@ -1,0 +1,31 @@
+name: slc26a7-rnaseq
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - fastqc
+  - trim-galore
+  - hisat2
+  - samtools
+  - stringtie
+  - parallel
+  - nodejs
+  - r-base>=4.3
+  - r-ggplot2
+  - r-ggrepel
+  - r-pheatmap
+  - r-rcolorbrewer
+  - r-vegan
+  - r-msigdbr
+  - bioconductor-edger
+  - bioconductor-limma
+  - bioconductor-qvalue
+  - bioconductor-fgsea
+  - bioconductor-org.mm.eg.db
+  - bioconductor-annotationdbi
+
+# Note: scripts/upstream_fastq_to_counts/prepDE.py is the Python 2-style
+# StringTie/prepDE script used in this analysis. Run that script with a
+# Python 2-capable environment or an equivalent StringTie-compatible prepDE
+# setup when regenerating the count matrix.

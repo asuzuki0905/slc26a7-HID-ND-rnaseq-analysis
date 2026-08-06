@@ -1,0 +1,11 @@
+path	category	used_for
+scripts/upstream_fastq_to_counts/RNAseq_mm10_parallel_v2_20260120.sh	upstream FASTQ-to-StringTie	FASTQ decompression, Trim Galore/FastQC QC, HISAT2 mm10 alignment, samtools BAM sorting/indexing, and StringTie quantification.
+scripts/upstream_fastq_to_counts/prepDE.py	upstream StringTie-to-counts	StringTie/prepDE gene-level count matrix generation.
+scripts/edgeR_qvalue_analysis/edgeR_unified_with_exact_permutation_added.R	edgeR count-matrix analysis	Main Figure 5/6 and Supplementary S6/S7 count-matrix analyses: filtering, TMM normalization, edgeR GLM/LRT, q-value tables, PCA, volcano plots, MA plots, heatmaps, target-gene expression plots, betadisper/dispersion plots, and exact DEG-count permutation analysis.
+scripts/pathway_analysis/GSEA_WT_TOP10_padj_order_fixed_full_script_fully_corrected.R	within-genotype pathway analysis	Main Figure 5 pathway/GSEA summary based on within-genotype HID vs ND edgeR results.
+scripts/pathway_analysis/WT_Slc5a5KO_Slc26a7KO_diet_webgestalt.sh	within-genotype pathway helper	WebGestalt/pathway helper commands used with within-genotype HID vs ND results.
+scripts/revision_figures_tables/scirep_revision_rnaseq_analysis.R	reviewer-requested interaction analysis	Supplementary S8/S9 formal genotype-by-diet interaction GLM, interaction volcano plots, and interaction-coefficient fgsea pathway analysis.
+scripts/revision_figures_tables/make_revised_figure6_with_reviewer_genes.R	revised Figure 6	Figure 6a-c revised volcano gene labels and Figure 6h 12-gene expression plot including Tshr, Cftr, Clcn5, and Ano1 with selected interaction labels.
+scripts/revision_figures_tables/build_figure6_supplementary_table_xlsx.mjs	supplementary table	Supplementary Excel table for the 12 selected Figure 6 genes, including within-genotype and interaction statistics.
+scripts/revision_figures_tables/section16_target_expression_plots_revised_readability_20260409.R	target-gene plot revision	Original/revised target-gene expression plot workflow used before the final 12-gene Figure 6h revision.
+scripts/revision_figures_tables/ND_only_genotype_PCA_same_method.R	ND-only PCA	Supplementary/reviewer-response ND-only genotype PCA using the same edgeR logCPM PCA method.
